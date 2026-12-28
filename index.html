@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Guess first</title>
+<meta name="description" content="See why apps show your action before the server confirms it, and what happens when the guess is wrong.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1030);--ink:light-dark(#0c1240,#f0f2ff);--soft:light-dark(#4b5278,#aab1dc);--line:light-dark(#d3d7ec,#2b3368);--blue:light-dark(#2036d6,#18237e);--lime:#d4f53c;--red:light-dark(#c9281c,#ff8674)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+.w{max-width:1120px;margin:auto;padding:clamp(24px,4vw,48px) max(16px,4vw)}h1{font-size:clamp(32px,5vw,50px);line-height:1.05;font-weight:800;margin:0 0 12px;text-wrap:balance;max-width:20ch}h2{font-size:clamp(20px,2.6vw,26px);line-height:1.2;margin:0 0 8px}p{margin:0 0 12px;max-width:66ch}.s{color:var(--soft)}
+button{font:inherit;font-weight:600;line-height:1.25;min-height:48px;padding:0 18px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}:focus-visible{outline:3px solid #ff7a1a;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{background:var(--blue);color:#fff}.boards{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3vw,32px);margin:20px 0}
+.b{border-top:4px solid #ffffff55;padding-top:12px}.b.g{border-color:var(--lime)}.pts{font-size:clamp(54px,11vw,104px);line-height:1;font-weight:800;font-variant-numeric:tabular-nums}.g .pts{color:var(--lime)}.st{min-height:3em;font-size:15px}
+.r{display:flex;justify-content:space-between;padding:7px 10px;font-size:15px;font-variant-numeric:tabular-nums}.r.me{background:#fff;color:#0c1240;font-weight:800;border-radius:4px}.g .r.me{background:var(--lime)}
+.go{background:var(--lime);color:#0c1240;border:0;font-size:18px;min-height:56px;padding:0 26px}.act{display:flex;gap:10px;flex-wrap:wrap}.hero .alt{background:none;color:#fff;border-color:#ffffff88}
+</style>
+<div class="hero"><div class="w">
+<h1>Don’t make people wait for the server</h1>
+<p>Both boards get the same tap. The left one waits for the server to confirm. The right one guesses the points and checks later.</p>
+<div class="boards" id="boards"><section class="b"><h2>Waits</h2><div class="pts" id="p0">0</div><div class="st" id="s0"></div><div id="l0"></div></section><section class="b g"><h2>Guesses first</h2><div class="pts" id="p1">0</div><div class="st" id="s1"></div><div id="l1"></div></section></div>
+<div class="act"><button class="go" id="tap">Finish a session: +20</button><button class="alt" id="ref">Refresh the app</button><button class="alt" id="zero">Start over</button><button class="alt" id="how">Show me how</button></div>
+</div></div>
+<style>
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:36px}fieldset{border:0;padding:0;margin:0 0 18px}legend,.lab{font-weight:600;padding:0;margin-bottom:6px;display:block}label.o{display:flex;gap:10px;align-items:start;padding:9px 0;min-height:44px;cursor:pointer}input[type=radio],input[type=checkbox]{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink);flex:none}input[type=range]{width:100%;height:44px;accent-color:var(--ink)}
+#log{list-style:none;margin:0;padding:0}#log li{padding:10px 0;border-bottom:1px solid var(--line)}#log b.bad{color:var(--red)}
+</style>
+<div class="w cols"><section id="break"><h2>Break it</h2>
+<label class="lab" for="delay">Server takes <span id="dv"></span></label><input type="range" id="delay" min="0" max="5" step="0.5" value="2">
+<label class="o"><input type="checkbox" id="less"><span>Server disagrees and gives 10, not 20</span></label>
+<label class="o"><input type="checkbox" id="fail"><span>Requests fail</span></label>
+<label class="o"><input type="checkbox" id="off"><span>I’m offline. Sessions wait and send when I’m back</span></label></section>
+<section><fieldset><legend>When the guess was wrong</legend>
+<label class="o"><input type="radio" name="rb" id="rb-now" value="now" checked><span><b>Fix it now.</b> Always honest, but the number drops in front of you.</span></label>
+<label class="o"><input type="radio" name="rb" id="rb-refresh" value="refresh"><span><b>Fix it on refresh.</b> Nobody sees the drop, but the screen is wrong for a while and bugs get harder to trace.</span></label>
+<label class="o"><input type="radio" name="rb" id="rb-never" value="never"><span><b>Never fix it.</b> Simple, but you can show a rank the person doesn’t have.</span></label></fieldset></section>
+<section id="hist"><h2>What happened</h2><ol id="log"><li class="s">Finish a session to start.</li></ol></section></div>
+<div class="w" style="padding-top:0"><h2>When not to guess</h2><p>If being wrong costs someone money or a fair result, wait for the server. A payment or a final league result is worth the spinner. A like, a follow or a points counter usually isn’t.</p>
+<p class="s">A small rebuild of an idea from Xuanji Li’s post <a style="color:inherit" href="https://blog.duolingo.com/frontend-prediction/">on the Duolingo blog</a> about frontend prediction. This is a student project and isn’t connected to Duolingo. The server here is simulated in your browser, and the other players are made up.</p></div>
+<script type="module">
+import {create,shown,finish,answer,refresh} from './predict.js';
+import {tour} from './tour.js';
+const $=i=>document.getElementById(i),RIVALS=[['Maya',70],['Jo',45],['Tess',15]];
+let boards,log,id=0,run=0;
+const rollback=()=>document.querySelector('[name=rb]:checked').value;
+function reset(){run++;boards=[create({predict:false}),create({rollback:rollback()})];log=[];draw()}
+const each=f=>{boards=boards.map(f)};
+function draw(){
+  boards.forEach((b,i)=>{
+    const n=shown(b),gap=n-b.server-b.pending.reduce((a,p)=>a+p.guess,0);$('p'+i).textContent=n;
+    $('s'+i).textContent=b.pending.length?(i?`${b.pending.length} still being checked`:`Waiting for the server (${b.pending.length})…`):i&&gap?`Wrong by ${gap}. The server says ${b.server}.`:n?'Matches the server':'No points yet';
+    $('l'+i).innerHTML=[...RIVALS,['You',n]].sort((x,y)=>y[1]-x[1]).map(([a,p])=>`<div class="r ${a==='You'?'me':''}"><span>${a}</span><span>${p}</span></div>`).join('');
+  });
+  $('dv').textContent=$('delay').value+' s';
+  $('log').innerHTML=log.length?log.slice(-5).reverse().map(e=>`<li>Session ${e.id}: guess showed right away. ${e.done==null?(e.sent?'Server is still thinking.':'Not sent yet, you’re offline.'):`Server answered after ${e.done.toFixed(1)} s with <b class="${e.got<20?'bad':''}">${e.got?'+'+e.got:'an error, so 0'}</b>.`}</li>`).join(''):'<li class="s">Finish a session to start.</li>';
+}
+function send(e){
+  e.sent=true;const got=$('fail').checked?0:$('less').checked?10:20,mine=run;
+  setTimeout(()=>{if(mine!==run)return;e.done=(performance.now()-e.at)/1000;e.got=got;each(b=>answer(b,e.id,got));draw()},$('delay').value*1000);
+}
+$('tap').onclick=()=>{const e={id:++id,at:performance.now()};log.push(e);each(b=>finish(b,e.id,20));if(!$('off').checked)send(e);draw()};
+$('ref').onclick=()=>{each(refresh);draw()};
+$('zero').onclick=()=>{id=0;reset()};
+$('off').onchange=()=>{if(!$('off').checked)log.filter(e=>!e.sent).forEach(send);draw()};
+$('delay').oninput=draw;
+document.querySelectorAll('[name=rb]').forEach(r=>r.onchange=()=>{boards[1]={...boards[1],rollback:rollback()};if(r.value==='now')boards[1]=refresh(boards[1]);draw()});
+const set=(i,v)=>{$(i).checked=v;$(i).dispatchEvent(new Event('change'))},tap=()=>$('tap').click();
+$('how').onclick=()=>{['less','fail','off'].forEach(i=>set(i,false));set('rb-now',true);$('zero').click();tour([
+{at:'#boards',h:'Two apps, one tap',p:'Tap “Finish a session”. Both boards get the same 20 points. Watch which number moves first.',go:tap,label:'Finish a session'},
+{at:'#hist',h:'What the server said',p:'This list shows when each answer came back. The right board didn’t wait for it. That’s called an optimistic update.'},
+{at:'#boards',h:'Now make the guess wrong',p:'Press the button below. The right board shows +20 at once, then the server says it was only 10 and the number drops.',go:()=>{set('less',true);tap()},label:'Make the server disagree'},
+{at:'#boards',h:'Hide the mistake instead',p:'This time the wrong number stays on the right board until you press “Refresh the app”. Nobody sees a drop, but the screen is wrong for a while.',go:()=>{set('rb-refresh',true);set('less',true);tap()},label:'Try fix on refresh'},
+{at:'#break',h:'Your turn',p:'Use these settings to go offline, make requests fail, or slow the server to 5 seconds. Ask yourself which board you’d trust with a payment. The answer is the left one.'}],$('how'))};
+reset();
+</script></body></html>
