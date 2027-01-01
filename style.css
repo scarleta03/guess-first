@@ -238,6 +238,39 @@ main h2 {
   max-width: 660px;
 }
 
+.try {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.try li {
+  position: relative;
+  padding: 4px 0 4px 32px;
+}
+
+.try li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 19px;
+  height: 19px;
+  border: 2px solid var(--ink);
+}
+
+.try .done::after {
+  content: '';
+  position: absolute;
+  left: 7px;
+  top: 3px;
+  width: 8px;
+  height: 17px;
+  border: solid var(--red);
+  border-width: 0 4px 4px 0;
+  transform: rotate(40deg);
+}
+
 .check {
   display: flex;
   gap: 10px;

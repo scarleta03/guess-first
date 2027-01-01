@@ -13,6 +13,7 @@ let apps; // the red app waits, the blue app guesses
 let workouts;
 let round = 0; // goes up on every reset, so late answers from before are ignored
 
+const tick = (id) => $('try-' + id).classList.add('done');
 const chosenFix = () => document.querySelector('[name=fix]:checked').value;
 const updateBoth = (change) => (apps = apps.map(change));
 
@@ -28,6 +29,7 @@ function finishWorkout() {
   workouts.push(workout);
   updateBoth((app) => finish(app, workout.id, POINTS));
   if (!$('offline').checked) send(workout);
+  tick('first');
   draw();
 }
 
@@ -40,6 +42,7 @@ function send(workout) {
   setTimeout(() => {
     if (sentIn !== round) return;
     workout.points = points;
+    if (points < POINTS && chosenFix() === 'now') tick('drop');
     workout.seconds = (performance.now() - workout.start) / 1000;
     updateBoth((app) => answer(app, workout.id, points));
     draw();
@@ -92,13 +95,18 @@ function logText(workout) {
 $('finish').onclick = finishWorkout;
 $('reset').onclick = reset;
 $('refresh').onclick = () => {
+  if (apps[1].drift && chosenFix() === 'refresh') tick('hide');
   updateBoth(refresh);
   draw();
 };
 $('delay').oninput = draw;
 $('offline').onchange = () => {
   // Back online, so send everything that was waiting
-  if (!$('offline').checked) workouts.filter((w) => !w.sent).forEach(send);
+  if (!$('offline').checked) {
+    const saved = workouts.filter((w) => !w.sent);
+    if (saved.length > 1) tick('offline');
+    saved.forEach(send);
+  }
   draw();
 };
 for (const option of document.querySelectorAll('[name=fix]')) {
