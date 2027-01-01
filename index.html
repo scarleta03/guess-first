@@ -3,108 +3,76 @@
   <head>
     <meta charset="utf-8" />
     <title>Guess first</title>
-    <meta
-      name="description"
-      content="See why apps show your action before the server confirms it, and what happens when the guess is wrong."
-    />
+    <meta name="description" content="Should an app wait for the server, or guess your score and check later? Try both." />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div class="hero">
-      <div class="w">
-        <h1>Don’t make people wait for the server</h1>
-        <p>
-          Both boards get the same tap. The left one waits for the server to confirm. The right one
-          guesses the points and checks later.
-        </p>
-        <div class="boards" id="boards">
-          <section class="b">
-            <h2>Waits</h2>
-            <div class="pts" id="p0">0</div>
-            <div class="st" id="s0"></div>
-            <div id="l0"></div>
-          </section>
-          <section class="b g">
-            <h2>Guesses first</h2>
-            <div class="pts" id="p1">0</div>
-            <div class="st" id="s1"></div>
-            <div id="l1"></div>
-          </section>
-        </div>
-        <div class="act">
-          <button class="go" id="tap">Finish a session: +20</button
-          ><button class="alt" id="ref">Refresh the app</button
-          ><button class="alt" id="zero">Start over</button
-          ><button class="alt" id="how">Show me how</button>
-        </div>
+    <div class="court">
+      <h1>Should an app guess your score before the server answers?</h1>
+      <p class="intro">
+        You finish a workout worth 20 points. The red app waits until the server says so. The blue app adds 20 right away
+        and checks later.
+      </p>
+
+      <div class="boards">
+        <section class="board red">
+          <h2>Waits</h2>
+          <div class="cards" id="cards-0"></div>
+          <p id="status-0"></p>
+          <ol id="ranks-0"></ol>
+        </section>
+        <section class="board blue">
+          <h2>Guesses</h2>
+          <div class="cards" id="cards-1"></div>
+          <p id="status-1"></p>
+          <ol id="ranks-1"></ol>
+        </section>
+      </div>
+
+      <div class="buttons">
+        <button class="main" id="finish">Finish a workout</button>
+        <button id="refresh">Refresh the app</button>
+        <button id="reset">Start over</button>
       </div>
     </div>
-    <div class="w cols">
-      <section id="break">
-        <h2>Break it</h2>
-        <label class="lab" for="delay">Server takes <span id="dv"></span></label
-        ><input type="range" id="delay" min="0" max="5" step="0.5" value="2" />
-        <label class="o"
-          ><input type="checkbox" id="less" /><span
-            >Server disagrees and gives 10, not 20</span
-          ></label
-        >
-        <label class="o"><input type="checkbox" id="fail" /><span>Requests fail</span></label>
-        <label class="o"
-          ><input type="checkbox" id="off" /><span
-            >I’m offline. Sessions wait and send when I’m back</span
-          ></label
-        >
-      </section>
+
+    <main>
       <section>
-        <fieldset>
-          <legend>When the guess was wrong</legend>
-          <label class="o"
-            ><input type="radio" name="rb" id="rb-now" value="now" checked /><span
-              ><b>Fix it now.</b> Always honest, but the number drops in front of you.</span
-            ></label
-          >
-          <label class="o"
-            ><input type="radio" name="rb" id="rb-refresh" value="refresh" /><span
-              ><b>Fix it on refresh.</b> Nobody sees the drop, but the screen is wrong for a while
-              and bugs get harder to trace.</span
-            ></label
-          >
-          <label class="o"
-            ><input type="radio" name="rb" id="rb-never" value="never" /><span
-              ><b>Never fix it.</b> Simple, but you can show a rank the person doesn’t have.</span
-            ></label
-          >
-        </fieldset>
+        <h2>Mess with the server</h2>
+        <label for="delay">It takes <b id="delay-text"></b> to answer</label>
+        <input type="range" id="delay" min="0" max="5" step="0.5" value="2" />
+        <label class="check"><input type="checkbox" id="disagree" /> It says 10 points, not 20</label>
+        <label class="check"><input type="checkbox" id="fail" /> It crashes and gives nothing</label>
+        <label class="check"><input type="checkbox" id="offline" /> My phone is offline</label>
       </section>
-      <section id="hist">
-        <h2>What happened</h2>
-        <ol id="log">
-          <li class="s">Finish a session to start.</li>
-        </ol>
+
+      <section>
+        <h2>If the blue app guessed wrong</h2>
+        <label class="check"><input type="radio" name="fix" value="now" checked /> Fix it now, even if the score drops in front of you</label>
+        <label class="check"><input type="radio" name="fix" value="refresh" /> Fix it the next time the app refreshes</label>
+        <label class="check"><input type="radio" name="fix" value="never" /> Leave it wrong</label>
       </section>
-    </div>
-    <div class="w" style="padding-top: 0">
-      <h2>When not to guess</h2>
-      <p>
-        If being wrong costs someone money or a fair result, wait for the server. A payment or a
-        final league result is worth the spinner. A like, a follow or a points counter usually
-        isn’t.
-      </p>
-      <p class="s">
-        A small rebuild of an idea from Xuanji Li’s post
-        <a style="color: inherit" href="https://blog.duolingo.com/frontend-prediction/"
-          >on the Duolingo blog</a
-        >
-        about frontend prediction. This is a student project and isn’t connected to Duolingo. The
-        server here is simulated in your browser, and the other players are made up.
-      </p>
-    </div>
+
+      <section>
+        <h2>What the server said</h2>
+        <ol id="log"></ol>
+      </section>
+
+      <section class="wide">
+        <h2>So should it guess?</h2>
+        <p>
+          For points, likes and follows, I’d guess. Most of the time the guess is right, and waiting two seconds for a
+          heart to turn red feels broken. I’d wait for anything that costs somebody something, like a payment or a final
+          score.
+        </p>
+        <p>
+          I got the idea from <a href="https://blog.duolingo.com/frontend-prediction/">Xuanji Li’s post about this on the Duolingo blog</a>.
+          This isn’t connected to Duolingo. The server here is pretend and runs in your browser.
+          <a href="https://github.com/scarleta03/guess-first">Code on GitHub</a>
+        </p>
+      </section>
+    </main>
     <script type="module" src="app.js"></script>
   </body>
 </html>

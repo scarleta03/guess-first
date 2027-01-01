@@ -1,153 +1,113 @@
 import { create, shown, finish, answer, refresh } from './predict.js';
-import { tour } from './tour.js';
-const $ = (i) => document.getElementById(i),
-  RIVALS = [
-    ['Maya', 70],
-    ['Jo', 45],
-    ['Tess', 15],
-  ];
-let boards,
-  log,
-  id = 0,
-  run = 0;
-const rollback = () => document.querySelector('[name=rb]:checked').value;
+
+const $ = (id) => document.getElementById(id);
+
+const POINTS = 20;
+const OTHERS = [
+  { name: 'Maya', score: 70 },
+  { name: 'Jo', score: 45 },
+  { name: 'Tess', score: 15 },
+];
+
+let apps; // the red app waits, the blue app guesses
+let workouts;
+let round = 0; // goes up on every reset, so late answers from before are ignored
+
+const chosenFix = () => document.querySelector('[name=fix]:checked').value;
+const updateBoth = (change) => (apps = apps.map(change));
+
 function reset() {
-  run++;
-  boards = [create({ predict: false }), create({ rollback: rollback() })];
-  log = [];
+  round++;
+  apps = [create({ predict: false }), create({ rollback: chosenFix() })];
+  workouts = [];
   draw();
 }
-const each = (f) => {
-  boards = boards.map(f);
-};
+
+function finishWorkout() {
+  const workout = { id: workouts.length + 1, start: performance.now(), sent: false };
+  workouts.push(workout);
+  updateBoth((app) => finish(app, workout.id, POINTS));
+  if (!$('offline').checked) send(workout);
+  draw();
+}
+
+// The pretend server. It answers after a delay with however many points it feels like.
+function send(workout) {
+  workout.sent = true;
+  const points = $('fail').checked ? 0 : $('disagree').checked ? POINTS / 2 : POINTS;
+  const sentIn = round;
+
+  setTimeout(() => {
+    if (sentIn !== round) return;
+    workout.points = points;
+    workout.seconds = (performance.now() - workout.start) / 1000;
+    updateBoth((app) => answer(app, workout.id, points));
+    draw();
+  }, $('delay').value * 1000);
+}
+
+function drawCards(box, score) {
+  const digits = String(score).padStart(2, '0');
+  const before = box.dataset.digits || '';
+  if (digits === before) return;
+  box.dataset.digits = digits;
+  box.innerHTML = [...digits]
+    .map((digit, i) => `<div class="card ${before && digit !== before[i] ? 'flip' : ''}"><span>${digit}</span></div>`)
+    .join('');
+}
+
+function statusText(app, guesses) {
+  const score = shown(app);
+  const waiting = app.pending.length;
+  if (waiting && guesses) return `Still checking ${waiting === 1 ? 'the last one' : waiting + ' workouts'}.`;
+  if (waiting) return 'Waiting for the server…';
+  if (score !== app.server) return `This is wrong. The server says ${app.server}.`;
+  return score ? 'The server agrees.' : 'No workouts yet.';
+}
+
 function draw() {
-  boards.forEach((b, i) => {
-    const n = shown(b),
-      gap = n - b.server - b.pending.reduce((a, p) => a + p.guess, 0);
-    $('p' + i).textContent = n;
-    $('s' + i).textContent = b.pending.length
-      ? i
-        ? `${b.pending.length} still being checked`
-        : `Waiting for the server (${b.pending.length})…`
-      : i && gap
-        ? `Wrong by ${gap}. The server says ${b.server}.`
-        : n
-          ? 'Matches the server'
-          : 'No points yet';
-    $('l' + i).innerHTML = [...RIVALS, ['You', n]]
-      .sort((x, y) => y[1] - x[1])
-      .map(
-        ([a, p]) =>
-          `<div class="r ${a === 'You' ? 'me' : ''}"><span>${a}</span><span>${p}</span></div>`,
-      )
+  apps.forEach((app, i) => {
+    const score = shown(app);
+    drawCards($('cards-' + i), score);
+    $('status-' + i).textContent = statusText(app, i === 1);
+    $('ranks-' + i).innerHTML = [...OTHERS, { name: 'You', score, you: true }]
+      .sort((a, b) => b.score - a.score)
+      .map((p) => `<li ${p.you ? 'class="you"' : ''}><span>${p.name}</span><span>${p.score}</span></li>`)
       .join('');
   });
-  $('dv').textContent = $('delay').value + ' s';
-  $('log').innerHTML = log.length
-    ? log
-        .slice(-5)
-        .reverse()
-        .map(
-          (e) =>
-            `<li>Session ${e.id}: guess showed right away. ${e.done == null ? (e.sent ? 'Server is still thinking.' : 'Not sent yet, you’re offline.') : `Server answered after ${e.done.toFixed(1)} s with <b class="${e.got < 20 ? 'bad' : ''}">${e.got ? '+' + e.got : 'an error, so 0'}</b>.`}</li>`,
-        )
-        .join('')
-    : '<li class="s">Finish a session to start.</li>';
+
+  const seconds = +$('delay').value;
+  $('delay-text').textContent = seconds === 1 ? '1 second' : seconds + ' seconds';
+  $('log').innerHTML = workouts.map((w) => `<li>${logText(w)}</li>`).join('') || 'Nothing yet.';
 }
-function send(e) {
-  e.sent = true;
-  const got = $('fail').checked ? 0 : $('less').checked ? 10 : 20,
-    mine = run;
-  setTimeout(
-    () => {
-      if (mine !== run) return;
-      e.done = (performance.now() - e.at) / 1000;
-      e.got = got;
-      each((b) => answer(b, e.id, got));
-      draw();
-    },
-    $('delay').value * 1000,
-  );
+
+function logText(workout) {
+  if (!workout.sent) return 'Saved on your phone until you’re back online.';
+  if (workout.seconds === undefined) return 'No answer yet.';
+  const time = workout.seconds.toFixed(1) + ' seconds later: ';
+  if (workout.points === POINTS) return time + POINTS + ' points.';
+  return time + `<span class="wrong">${workout.points || 'no'} points.</span>`;
 }
-$('tap').onclick = () => {
-  const e = { id: ++id, at: performance.now() };
-  log.push(e);
-  each((b) => finish(b, e.id, 20));
-  if (!$('off').checked) send(e);
-  draw();
-};
-$('ref').onclick = () => {
-  each(refresh);
-  draw();
-};
-$('zero').onclick = () => {
-  id = 0;
-  reset();
-};
-$('off').onchange = () => {
-  if (!$('off').checked) log.filter((e) => !e.sent).forEach(send);
+
+$('finish').onclick = finishWorkout;
+$('reset').onclick = reset;
+$('refresh').onclick = () => {
+  updateBoth(refresh);
   draw();
 };
 $('delay').oninput = draw;
-document.querySelectorAll('[name=rb]').forEach(
-  (r) =>
-    (r.onchange = () => {
-      boards[1] = { ...boards[1], rollback: rollback() };
-      if (r.value === 'now') boards[1] = refresh(boards[1]);
-      draw();
-    }),
-);
-const set = (i, v) => {
-    $(i).checked = v;
-    $(i).dispatchEvent(new Event('change'));
-  },
-  tap = () => $('tap').click();
-$('how').onclick = () => {
-  ['less', 'fail', 'off'].forEach((i) => set(i, false));
-  set('rb-now', true);
-  $('zero').click();
-  tour(
-    [
-      {
-        at: '#boards',
-        h: 'Two apps, one tap',
-        p: 'Tap “Finish a session”. Both boards get the same 20 points. Watch which number moves first.',
-        go: tap,
-        label: 'Finish a session',
-      },
-      {
-        at: '#hist',
-        h: 'What the server said',
-        p: 'This list shows when each answer came back. The right board didn’t wait for it. That’s called an optimistic update.',
-      },
-      {
-        at: '#boards',
-        h: 'Now make the guess wrong',
-        p: 'Press the button below. The right board shows +20 at once, then the server says it was only 10 and the number drops.',
-        go: () => {
-          set('less', true);
-          tap();
-        },
-        label: 'Make the server disagree',
-      },
-      {
-        at: '#boards',
-        h: 'Hide the mistake instead',
-        p: 'This time the wrong number stays on the right board until you press “Refresh the app”. Nobody sees a drop, but the screen is wrong for a while.',
-        go: () => {
-          set('rb-refresh', true);
-          set('less', true);
-          tap();
-        },
-        label: 'Try fix on refresh',
-      },
-      {
-        at: '#break',
-        h: 'Your turn',
-        p: 'Use these settings to go offline, make requests fail, or slow the server to 5 seconds. Ask yourself which board you’d trust with a payment. The answer is the left one.',
-      },
-    ],
-    $('how'),
-  );
+$('offline').onchange = () => {
+  // Back online, so send everything that was waiting
+  if (!$('offline').checked) workouts.filter((w) => !w.sent).forEach(send);
+  draw();
 };
+for (const option of document.querySelectorAll('[name=fix]')) {
+  option.onchange = () => {
+    const [red, blue] = apps;
+    const changed = { ...blue, rollback: option.value };
+    apps = [red, option.value === 'now' ? refresh(changed) : changed];
+    draw();
+  };
+}
+
 reset();
